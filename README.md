@@ -47,6 +47,16 @@ npm run preview
 
 Typecheck: `npm run typecheck`
 
+## Published demo
+
+Every push to `main` is compiled by GitHub Actions and published to GitHub
+Pages automatically (see `.github/workflows/deploy-pages.yml`). The live site
+is served at:
+
+    https://jaborgan.github.io/color-sphere-explorer/
+
+The demo is fully client-side — visitors only need the link, no installs.
+
 ## Stack
 
 React 18 · TypeScript · Vite · Tailwind CSS v4 · Zustand · Radix UI
