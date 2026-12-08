@@ -6,11 +6,10 @@ import { FAMILY_ASSOCIATIONS, familyOf, nearestNamed } from "@/lib/namedColors";
 const COUNT = 44;
 
 export default function NameField(props: { active: boolean }) {
+  const active = props.active;
   const l = useColorStore((s) => s.l);
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
-  const tab = useColorStore((s) => s.tab);
-
   const hero = useMemo(() => nearestNamed({ l, c, h }, 8), [l, c, h]);
   const family = useMemo(() => familyOf({ l, c, h }), [l, c, h]);
   const words = useMemo(() => {
@@ -38,8 +37,8 @@ export default function NameField(props: { active: boolean }) {
 
   return (
     <div
-      className="absolute inset-0 overflow-hidden transition-opacity duration-1000"
-      style={{ opacity: tab === "names" ? 1 : 0.35 }}
+      className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-[1200ms] ease-out"
+      style={{ opacity: active ? 1 : 0 }}
       aria-hidden
     >
       {words.map((word, i) => {
@@ -58,6 +57,7 @@ export default function NameField(props: { active: boolean }) {
               left: `${g.x}%`,
               top: `${g.y}%`,
               animation: `${g.anim} ${g.dur}s ease-in-out ${g.delay}s infinite alternate`,
+              animationPlayState: active ? "running" : "paused",
             }}
           >
             <span
@@ -66,7 +66,7 @@ export default function NameField(props: { active: boolean }) {
               style={{
                 fontSize: `${g.size}rem`,
                 color: tint,
-                opacity: props.active ? 0.55 : 0.22,
+                opacity: active ? 0.6 : 0,
                 textShadow: `0 0 ${g.size * 8}px ${baseHex}55`,
                 transform: `rotate(${g.rot}deg)`,
                 whiteSpace: "nowrap",

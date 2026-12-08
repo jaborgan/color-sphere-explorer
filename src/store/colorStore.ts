@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { clampLch, gamutMapChroma, MAXC, type HarmonyName, type LCh } from "@/lib/color";
+import type { InterpMode } from "@/lib/gradient";
 
 export type TabName = "picker" | "harmonies" | "gradients" | "names";
 
@@ -19,13 +20,22 @@ interface ColorState {
   harmony: HarmonyName;
   palette: PaletteEntry[];
   tab: TabName;
+  interpMode: InterpMode;
+  gradEndB: LCh;
+  gradFollowB: boolean;
+  gradStepIdx: number;
   setTab: (tab: TabName) => void;
+  setInterpMode: (mode: InterpMode) => void;
+  setGradEndB: (endB: LCh) => void;
+  setGradFollowB: (follow: boolean) => void;
+  setGradStepIdx: (idx: number) => void;
   flyTo: (target: LCh) => void;
   addToPalette: () => void;
   addManyToPalette: (colors: Array<{ l: number; c: number; h: number }>) => void;
   removeFromPalette: (id: string) => void;
   clearPalette: () => void;
   setColor: (l: number, c: number, h: number) => void;
+  selectColor: (l: number, c: number, h: number) => void;
   setSpin: (spin: number) => void;
   setPitch: (pitch: number) => void;
   setHarmony: (harmony: HarmonyName) => void;
@@ -44,8 +54,16 @@ export const useColorStore = create<ColorState>((set, get) => ({
   harmony: "complementary",
   palette: [],
   tab: "picker",
+  interpMode: "lab",
+  gradEndB: { l: 50, c: 40, h: 80 },
+  gradFollowB: true,
+  gradStepIdx: 5,
 
   setTab: (tab) => set({ tab }),
+  setInterpMode: (interpMode) => set({ interpMode }),
+  setGradEndB: (gradEndB) => set({ gradEndB }),
+  setGradFollowB: (gradFollowB) => set({ gradFollowB }),
+  setGradStepIdx: (gradStepIdx) => set({ gradStepIdx }),
   flyTo: (target) => {
     const { spin, pitch } = get();
     const targetSpin = target.h - 90;
@@ -75,6 +93,11 @@ export const useColorStore = create<ColorState>((set, get) => ({
   setColor: (l, c, h) => {
     const mapped = clampLch(l, c, h);
     set({ l: mapped.l, c: mapped.c, h: mapped.h });
+  },
+  selectColor: (l, c, h) => {
+    const mapped = clampLch(l, c, h);
+    set({ l: mapped.l, c: mapped.c, h: mapped.h });
+    get().flyTo(mapped);
   },
   setSpin: (spin) => {
     if (flyRaf !== 0) cancelAnimationFrame(flyRaf);

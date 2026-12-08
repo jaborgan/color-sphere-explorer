@@ -42,6 +42,7 @@ function PickerPanel() {
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
   const setColor = useColorStore((s) => s.setColor);
+  const selectColor = useColorStore((s) => s.selectColor);
   const addToPalette = useColorStore((s) => s.addToPalette);
   const notify = useToast();
 
@@ -63,7 +64,7 @@ function PickerPanel() {
     const parsed = hexToRgb(hexText);
     if (parsed) {
       const lch = srgbToLch(parsed.r, parsed.g, parsed.b);
-      setColor(lch.l, lch.c, lch.h);
+      selectColor(lch.l, lch.c, lch.h);
     } else {
       setHexText(hex);
     }
@@ -256,7 +257,7 @@ function HarmonyPanel() {
   const h = useColorStore((s) => s.h);
   const harmony = useColorStore((s) => s.harmony);
   const setHarmony = useColorStore((s) => s.setHarmony);
-  const setColor = useColorStore((s) => s.setColor);
+  const selectColor = useColorStore((s) => s.selectColor);
   const addManyToPalette = useColorStore((s) => s.addManyToPalette);
   const notify = useToast();
 
@@ -299,7 +300,7 @@ function HarmonyPanel() {
           <motion.button
             layout
             key={`${sw.offset}-${sw.hex}`}
-            onClick={() => setColor(sw.l, sw.c, sw.h)}
+            onClick={() => selectColor(sw.l, sw.c, sw.h)}
             className="group flex items-center gap-3 rounded-xl border border-edge bg-black/30 p-2 text-left transition-colors hover:border-glow/50"
           >
             <span

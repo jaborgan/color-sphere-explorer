@@ -10,7 +10,7 @@ export default function PaletteBar() {
   const heavy = palette.length > 150;
   const removeFromPalette = useColorStore((s) => s.removeFromPalette);
   const clearPalette = useColorStore((s) => s.clearPalette);
-  const setColor = useColorStore((s) => s.setColor);
+  const selectColor = useColorStore((s) => s.selectColor);
   const notify = useToast();
 
   const copyCss = async () => {
@@ -38,7 +38,7 @@ export default function PaletteBar() {
               <button
                 key={p.id}
                 title={`${hex} — click to select`}
-                onClick={() => setColor(p.l, p.c, p.h)}
+                onClick={() => selectColor(p.l, p.c, p.h)}
                 className="h-7 w-7 shrink-0 rounded border border-white/20 transition-transform hover:scale-110"
                 style={{ background: hex }}
               />
@@ -60,7 +60,7 @@ export default function PaletteBar() {
               >
                 <Tooltip label={`${hex} — click to select`}>
                   <button
-                    onClick={() => setColor(p.l, p.c, p.h)}
+                    onClick={() => selectColor(p.l, p.c, p.h)}
                     className="h-9 w-9 rounded-lg border border-white/20 transition-transform hover:scale-110"
                     style={{ background: hex }}
                   />

@@ -32,10 +32,17 @@ to sRGB entirely in JS — no color libraries.
   and the sphere's front-center crosshair color (End B). A resolution slider
   steps the discrete strip through 3 → 4 → 8 → … → 1024 in-between colors
   (low blocky resolution to high), alongside a resolution-free smooth sweep
-  bar. Interpolation runs in CIELAB with per-step gamut mapping; both ends
-  have their own L*/C*/h° sliders, End B re-targets live as you rotate the
-  sphere, and gradients can be saved into the palette.
-  A crosshair marks the front-center sample point on the sphere.
+  bar — both bars are rendered **large and full-width inside the sphere
+  window**, and clicking any step selects (and rotates the sphere to) that
+  color. Both ends have their own L*/C*/h° sliders, End B re-targets live as
+  you rotate the sphere (with a Linked/Manual toggle), and gradients can be
+  saved into the palette. A crosshair marks the front-center sample point.
+  - **Interpolation model switch (top bar, persistent):** HSL (linear 360°
+    hue interpolation), CIELAB, or OKLCH — available from any tab and applied
+    to the gradient bars everywhere.
+  - **Random gradient button** rolls a random step count (3–1024), two random
+    in-gamut colors, moves the resolution slider, and smoothly flies the
+    sphere so End A lands at the crosshair.
   - **Interpolation modes:** toggle between Traditional (HSL — linear 360°
     hue interpolation), CIELAB, and OKLCH. CIELAB/OKLCH midpoints stay
     perceptually even; HSL shows the classic washed-out hue-sweep behavior
@@ -49,10 +56,14 @@ to sRGB entirely in JS — no color libraries.
   color instead of a hex code, plus every named swatch in that color's
   family (limegreen, firebrick, …) and the 16 perceptually nearest named
   colors. Clicking a name rotates the sphere so that color centers at the
-  crosshair. Behind the sphere, a field of floating word associations
-  (flowers, animals, emotions tied to the color family) drifts slowly in
-  different directions with a luminous glow, and re-tunes with a glitch
-  transition when the color changes.
+  crosshair. While this tab is active, a field of floating word associations
+  (flowers, animals, emotions tied to the color family) fades into view
+  **behind the sphere only**, drifts slowly in different directions with a
+  luminous glow, and re-tunes with a glitch transition when the color
+  changes.
+- **Auto-rotate on selection:** selecting a color anywhere (palette swatches,
+  harmony swatches, gradient steps, named colors, or committing a hex value)
+  smoothly flies the sphere so that color centers at the crosshair.
 - **Palette bar:** collect swatches, click to reselect, copy the whole palette
   as CSS custom properties.
 
