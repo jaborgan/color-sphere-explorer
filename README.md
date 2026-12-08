@@ -36,6 +36,23 @@ to sRGB entirely in JS — no color libraries.
   have their own L*/C*/h° sliders, End B re-targets live as you rotate the
   sphere, and gradients can be saved into the palette.
   A crosshair marks the front-center sample point on the sphere.
+  - **Interpolation modes:** toggle between Traditional (HSL — linear 360°
+    hue interpolation), CIELAB, and OKLCH. CIELAB/OKLCH midpoints stay
+    perceptually even; HSL shows the classic washed-out hue-sweep behavior
+    for comparison.
+  - **End B link toggle:** End B follows the sphere crosshair by default;
+    unlink it to keep a manual End B while you rotate the sphere.
+  - **Random gradient button:** rolls a random step count (3–1024), picks
+    two random colors inside the gamut, sets the resolution slider, and
+    smoothly flies the sphere so End A lands at the crosshair.
+- **HTML COLOR NAME tab:** shows the closest CSS color name for the current
+  color instead of a hex code, plus every named swatch in that color's
+  family (limegreen, firebrick, …) and the 16 perceptually nearest named
+  colors. Clicking a name rotates the sphere so that color centers at the
+  crosshair. Behind the sphere, a field of floating word associations
+  (flowers, animals, emotions tied to the color family) drifts slowly in
+  different directions with a luminous glow, and re-tunes with a glitch
+  transition when the color changes.
 - **Palette bar:** collect swatches, click to reselect, copy the whole palette
   as CSS custom properties.
 

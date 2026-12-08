@@ -1,17 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
-import { Crosshair, Save } from "lucide-react";
+import { Dices, Link2, Link2Off, Save } from "lucide-react";
 import { useColorStore } from "@/store/colorStore";
-import { hexToRgb, lchToHex, MAXC, srgbToLab, type LCh } from "@/lib/color";
+import {
+  clampRgb,
+  gamutMapChroma,
+  hexToRgb,
+  hslToRgb,
+  hueLerpShortest,
+  lchToHex,
+  MAXC,
+  okGamutMap,
+  oklabToSrgb,
+  rgbToHex,
+  rgbToHsl,
+  srgbToLab,
+  srgbToLch,
+  srgbToOklab,
+  type LCh,
+} from "@/lib/color";
 import { LchSlider, gradientFor } from "./LchSlider";
 import { sphereCenterLch } from "./ColorSphere";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
+import { cn } from "@/lib/utils";
 
 const STEP_OPTIONS = [3, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
 const SMOOTH_STOPS = 64;
 
 type Lab = [number, number, number];
+type InterpMode = "hsl" | "lab" | "oklch";
+
+const MODES: Array<{ id: InterpMode; label: string; hint: string }> = [
+  { id: "hsl", label: "Traditional (HSL)", hint: "Linear 360° hue interpolation" },
+  { id: "lab", label: "CIELAB", hint: "Perceptual lightness & chroma" },
+  { id: "oklch", label: "OKLCH", hint: "Modern perceptual space" },
+];
 
 function displayedLab(lch: LCh): Lab {
   const rgb = hexToRgb(lchToHex(lch.l, lch.c, lch.h));
@@ -29,8 +53,40 @@ function labToLch(lab: Lab): LCh {
   return { l: lab[0], c, h };
 }
 
-function labPairToHex(a: Lab, b: Lab, t: number): { lch: LCh; hex: string } {
-  const lch = labToLch(lerpLab(a, b, t));
+function mix(mode: InterpMode, a: LCh, b: LCh, t: number): { lch: LCh; hex: string } {
+  if (mode === "hsl") {
+    const rgbA = hexToRgb(lchToHex(a.l, a.c, a.h)) ?? { r: 0, g: 0, b: 0 };
+    const rgbB = hexToRgb(lchToHex(b.l, b.c, b.h)) ?? { r: 1, g: 1, b: 1 };
+    const hslA = rgbToHsl(rgbA.r, rgbA.g, rgbA.b);
+    const hslB = rgbToHsl(rgbB.r, rgbB.g, rgbB.b);
+    const h = hueLerpShortest(hslA.h, hslB.h, t);
+    const rgb = hslToRgb(
+      h,
+      hslA.s + (hslB.s - hslA.s) * t,
+      hslA.l + (hslB.l - hslA.l) * t,
+    );
+    const clamped = clampRgb(rgb);
+    const lch = srgbToLch(clamped.r, clamped.g, clamped.b);
+    return { lch, hex: rgbToHex(clamped) };
+  }
+  if (mode === "oklch") {
+    const rgbA = hexToRgb(lchToHex(a.l, a.c, a.h)) ?? { r: 0, g: 0, b: 0 };
+    const rgbB = hexToRgb(lchToHex(b.l, b.c, b.h)) ?? { r: 1, g: 1, b: 1 };
+    const okA = srgbToOklab(rgbA.r, rgbA.g, rgbA.b);
+    const okB = srgbToOklab(rgbB.r, rgbB.g, rgbB.b);
+    const L = okA.L + (okB.L - okA.L) * t;
+    const C = Math.hypot(okA.a, okA.b) + (Math.hypot(okB.a, okB.b) - Math.hypot(okA.a, okA.b)) * t;
+    const hA = ((Math.atan2(okA.b, okA.a) * 180) / Math.PI + 360) % 360;
+    const hB = ((Math.atan2(okB.b, okB.a) * 180) / Math.PI + 360) % 360;
+    const h = hueLerpShortest(hA, hB, t);
+    const rad = (h * Math.PI) / 180;
+    const { a: oa, b: ob } = okGamutMap(L, C * Math.cos(rad), C * Math.sin(rad));
+    const rgb = oklabToSrgb({ L, a: oa, b: ob });
+    const clamped = clampRgb(rgb);
+    const lch = srgbToLch(clamped.r, clamped.g, clamped.b);
+    return { lch, hex: rgbToHex(clamped) };
+  }
+  const lch = labToLch(lerpLab(displayedLab(a), displayedLab(b), t));
   return { lch, hex: lchToHex(lch.l, lch.c, lch.h) };
 }
 
@@ -55,15 +111,18 @@ export default function GradientLab() {
   const spin = useColorStore((s) => s.spin);
   const pitch = useColorStore((s) => s.pitch);
   const setColor = useColorStore((s) => s.setColor);
+  const flyTo = useColorStore((s) => s.flyTo);
   const addManyToPalette = useColorStore((s) => s.addManyToPalette);
   const notify = useToast();
 
   const [endB, setEndB] = useState<LCh>(() => sphereCenterLch(spin, pitch));
+  const [followB, setFollowB] = useState(true);
   const [stepIdx, setStepIdx] = useState(5);
+  const [mode, setMode] = useState<InterpMode>("lab");
 
   useEffect(() => {
-    setEndB(sphereCenterLch(spin, pitch));
-  }, [spin, pitch]);
+    if (followB) setEndB(sphereCenterLch(spin, pitch));
+  }, [spin, pitch, followB]);
 
   const endAHex = lchToHex(l, c, h);
   const endBHex = lchToHex(endB.l, endB.c, endB.h);
@@ -86,31 +145,44 @@ export default function GradientLab() {
     [endB],
   );
 
-  const endpoints = useMemo(
-    () => ({
-      a: displayedLab({ l, c, h }),
-      b: displayedLab(endB),
-    }),
-    [l, c, h, endB],
+  const steps = useMemo(
+    () =>
+      Array.from({ length: stepCount }, (_, i) => {
+        const t = stepCount === 1 ? 0 : i / (stepCount - 1);
+        const { lch, hex } = mix(mode, { l, c, h }, endB, t);
+        return { ...lch, hex };
+      }),
+    [mode, l, c, h, endB, stepCount],
   );
-
-  const steps = useMemo(() => {
-    return Array.from({ length: stepCount }, (_, i) => {
-      const t = stepCount === 1 ? 0 : i / (stepCount - 1);
-      const { lch, hex } = labPairToHex(endpoints.a, endpoints.b, t);
-      return { ...lch, hex };
-    });
-  }, [endpoints, stepCount]);
 
   const smoothCss = useMemo(() => {
     const stops: string[] = [];
     for (let i = 0; i <= SMOOTH_STOPS; i++) {
       const t = i / SMOOTH_STOPS;
-      const { hex } = labPairToHex(endpoints.a, endpoints.b, t);
+      const { hex } = mix(mode, { l, c, h }, endB, t);
       stops.push(`${hex} ${(t * 100).toFixed(1)}%`);
     }
     return `linear-gradient(90deg, ${stops.join(", ")})`;
-  }, [endpoints]);
+  }, [mode, l, c, h, endB]);
+
+  const randomGradient = () => {
+    const nextStepIdx = Math.floor(Math.random() * STEP_OPTIONS.length);
+    const randLch = () => {
+      const lRand = 15 + Math.random() * 70;
+      const cRand = 20 + Math.random() * 95;
+      const hRand = Math.random() * 360;
+      const { c: cm } = gamutMapChroma(lRand, cRand, hRand);
+      return { l: lRand, c: cm, h: hRand };
+    };
+    const a = randLch();
+    const b = randLch();
+    setFollowB(false);
+    setEndB(b);
+    setStepIdx(nextStepIdx);
+    setColor(a.l, a.c, a.h);
+    flyTo(a);
+    notify(`Random gradient · ${STEP_OPTIONS[nextStepIdx]} steps`, lchToHex(a.l, a.c, a.h));
+  };
 
   const saveGradient = () => {
     addManyToPalette(steps.map((s) => ({ l: s.l, c: s.c, h: s.h })));
@@ -120,12 +192,45 @@ export default function GradientLab() {
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1">
       <p className="text-[11px] leading-relaxed text-mist">
-        Perceptual gradient between{" "}
-        <span className="font-semibold text-white">End A</span> (the picked color) and{" "}
-        <span className="font-semibold text-white">End B</span> (the sphere's crosshair color at
-        front center). Rotating the sphere re-targets End B; fine-tune either end with its sliders.
-        Interpolation runs in CIELAB, so midpoints stay perceptually even.
+        Gradient between <span className="font-semibold text-white">End A</span> (the picked color)
+        and <span className="font-semibold text-white">End B</span> (the sphere's crosshair color at
+        front center). Toggle the interpolation space below — Traditional (HSL) uses linear 360° hue
+        interpolation, CIELAB and OKLCH stay perceptually even.
       </p>
+
+      <section className="space-y-1.5 rounded-xl border border-edge bg-black/30 p-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-wider text-mist">
+            Interpolation
+          </span>
+          <Tooltip label="Random gradient: random steps, two random colors, sphere flies to End A">
+            <button
+              onClick={randomGradient}
+              className="flex items-center gap-1.5 rounded-lg border border-edge bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-glow/50 hover:bg-glow/15"
+            >
+              <Dices size={13} />
+              Random
+            </button>
+          </Tooltip>
+        </div>
+        <div className="grid grid-cols-3 gap-1 rounded-lg border border-edge bg-black/40 p-1">
+          {MODES.map((m) => (
+            <Tooltip key={m.id} label={m.hint}>
+              <button
+                onClick={() => setMode(m.id)}
+                className={cn(
+                  "w-full rounded-md px-1.5 py-1.5 text-[10px] font-semibold leading-tight transition-colors",
+                  mode === m.id
+                    ? "bg-glow/25 text-white"
+                    : "text-mist hover:text-white",
+                )}
+              >
+                {m.label}
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+      </section>
 
       <section className="space-y-2.5 rounded-xl border border-edge bg-black/30 p-3">
         <EndHeader label="End A · Picked color" hex={endAHex} />
@@ -163,13 +268,22 @@ export default function GradientLab() {
           label="End B · Sphere crosshair"
           hex={endBHex}
           action={
-            <Tooltip label="Re-sync End B to the sphere crosshair">
+            <Tooltip label={followB ? "Unlink from sphere (manual End B)" : "Link End B to the sphere crosshair"}>
               <button
-                onClick={() => setEndB(sphereCenterLch(spin, pitch))}
-                className="flex items-center gap-1 rounded-md border border-edge bg-white/[0.04] px-1.5 py-1 text-[10px] font-semibold text-mist transition-colors hover:border-glow/50 hover:text-white"
+                onClick={() => {
+                  const next = !followB;
+                  setFollowB(next);
+                  if (next) setEndB(sphereCenterLch(spin, pitch));
+                }}
+                className={cn(
+                  "flex items-center gap-1 rounded-md border px-1.5 py-1 text-[10px] font-semibold transition-colors",
+                  followB
+                    ? "border-glow/50 bg-glow/15 text-white"
+                    : "border-edge bg-white/[0.04] text-mist hover:border-glow/50 hover:text-white",
+                )}
               >
-                <Crosshair size={11} />
-                Sync
+                {followB ? <Link2 size={11} /> : <Link2Off size={11} />}
+                {followB ? "Linked" : "Manual"}
               </button>
             </Tooltip>
           }
@@ -258,7 +372,7 @@ export default function GradientLab() {
         <div
           className="h-12 rounded-lg border border-white/10"
           style={{ background: smoothCss }}
-          title={`${endAHex} → ${endBHex}`}
+          title={`${endAHex} → ${endBHex} · ${mode.toUpperCase()}`}
         />
       </section>
 

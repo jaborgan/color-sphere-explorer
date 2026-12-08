@@ -3,6 +3,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { MousePointerClick, RotateCcw } from "lucide-react";
 import ColorSphere from "@/components/ColorSphere";
 import ControlPanel from "@/components/ControlPanel";
+import NameField from "@/components/NameField";
 import PaletteBar from "@/components/PaletteBar";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { Tooltip } from "@/components/Tooltip";
@@ -15,6 +16,7 @@ function Shell() {
   const l = useColorStore((s) => s.l);
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
+  const tab = useColorStore((s) => s.tab);
   const notify = useToast();
 
   const resetView = () => {
@@ -24,7 +26,11 @@ function Shell() {
   };
 
   return (
-    <div className="app-bg flex h-full w-full flex-col gap-4 p-5">
+    <div className="app-bg relative h-full w-full overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <NameField active={tab === "names"} />
+      </div>
+      <div className="relative z-10 flex h-full w-full flex-col gap-4 p-5">
       <header className="flex shrink-0 items-center justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white">
@@ -89,6 +95,7 @@ function Shell() {
       >
         <PaletteBar />
       </motion.div>
+      </div>
     </div>
   );
 }

@@ -6,6 +6,8 @@ import { useColorStore } from "@/store/colorStore";
 import { contrastRatio, HARMONIES, hexToRgb, lchToHex, MAXC, rgbToHex, srgbToLch, type HarmonyName } from "@/lib/color";
 import { LchSlider, gradientFor } from "./LchSlider";
 import GradientLab from "./GradientLab";
+import ColorNamePanel from "./ColorNamePanel";
+import { useColorStore as useTabStore, type TabName } from "@/store/colorStore";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
 import { cn } from "@/lib/utils";
@@ -206,28 +208,31 @@ function PickerPanel() {
 }
 
 export { PickerPanel };
+const TAB_LABELS: Array<[TabName, string, string]> = [
+  ["picker", "Picker", "px-3"],
+  ["harmonies", "Harmonies", "px-2"],
+  ["gradients", "Gradients", "px-2"],
+  ["names", "HTML COLOR NAME", "px-1"],
+];
+
 export default function ControlPanel() {
+  const tab = useTabStore((s) => s.tab);
+  const setTab = useTabStore((s) => s.setTab);
   return (
-    <TabsPrimitive.Root defaultValue="picker" className="flex h-full flex-col">
-      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-3 gap-1 rounded-xl border border-edge bg-black/40 p-1">
-        <TabsPrimitive.Trigger
-          value="picker"
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
-        >
-          Picker
-        </TabsPrimitive.Trigger>
-        <TabsPrimitive.Trigger
-          value="harmonies"
-          className="rounded-lg px-2 py-2 text-sm font-semibold text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
-        >
-          Harmonies
-        </TabsPrimitive.Trigger>
-        <TabsPrimitive.Trigger
-          value="gradients"
-          className="rounded-lg px-2 py-2 text-sm font-semibold text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
-        >
-          Gradients
-        </TabsPrimitive.Trigger>
+    <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabName)} className="flex h-full flex-col">
+      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-edge bg-black/40 p-1">
+        {TAB_LABELS.map(([value, label, pad]) => (
+          <TabsPrimitive.Trigger
+            key={value}
+            value={value}
+            className={cn(
+              pad,
+              "rounded-lg py-2 text-[11px] font-semibold leading-tight text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white",
+            )}
+          >
+            {label}
+          </TabsPrimitive.Trigger>
+        ))}
       </TabsPrimitive.List>
       <TabsPrimitive.Content value="picker" className="min-h-0 flex-1 outline-none">
         <PickerPanel />
@@ -237,6 +242,9 @@ export default function ControlPanel() {
       </TabsPrimitive.Content>
       <TabsPrimitive.Content value="gradients" className="min-h-0 flex-1 outline-none">
         <GradientLab />
+      </TabsPrimitive.Content>
+      <TabsPrimitive.Content value="names" className="min-h-0 flex-1 outline-none">
+        <ColorNamePanel />
       </TabsPrimitive.Content>
     </TabsPrimitive.Root>
   );
