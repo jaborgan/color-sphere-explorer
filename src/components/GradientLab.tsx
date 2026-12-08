@@ -1,94 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import * as SliderPrimitive from "@radix-ui/react-slider";
 import { Dices, Link2, Link2Off, Save } from "lucide-react";
 import { useColorStore } from "@/store/colorStore";
-import {
-  clampRgb,
-  gamutMapChroma,
-  hexToRgb,
-  hslToRgb,
-  hueLerpShortest,
-  lchToHex,
-  MAXC,
-  okGamutMap,
-  oklabToSrgb,
-  rgbToHex,
-  rgbToHsl,
-  srgbToLab,
-  srgbToLch,
-  srgbToOklab,
-  type LCh,
-} from "@/lib/color";
+import { gamutMapChroma, lchToHex, MAXC } from "@/lib/color";
+import { mix, STEP_OPTIONS } from "@/lib/gradient";
 import { LchSlider, gradientFor } from "./LchSlider";
 import { sphereCenterLch } from "./ColorSphere";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
 import { cn } from "@/lib/utils";
-
-const STEP_OPTIONS = [3, 4, 8, 16, 32, 64, 128, 256, 512, 1024];
-const SMOOTH_STOPS = 64;
-
-type Lab = [number, number, number];
-type InterpMode = "hsl" | "lab" | "oklch";
-
-const MODES: Array<{ id: InterpMode; label: string; hint: string }> = [
-  { id: "hsl", label: "Traditional (HSL)", hint: "Linear 360° hue interpolation" },
-  { id: "lab", label: "CIELAB", hint: "Perceptual lightness & chroma" },
-  { id: "oklch", label: "OKLCH", hint: "Modern perceptual space" },
-];
-
-function displayedLab(lch: LCh): Lab {
-  const rgb = hexToRgb(lchToHex(lch.l, lch.c, lch.h));
-  if (!rgb) return [lch.l, 0, 0];
-  return srgbToLab(rgb.r, rgb.g, rgb.b);
-}
-
-function lerpLab(a: Lab, b: Lab, t: number): Lab {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function labToLch(lab: Lab): LCh {
-  const c = Math.hypot(lab[1], lab[2]);
-  const h = ((Math.atan2(lab[2], lab[1]) * 180) / Math.PI + 360) % 360;
-  return { l: lab[0], c, h };
-}
-
-function mix(mode: InterpMode, a: LCh, b: LCh, t: number): { lch: LCh; hex: string } {
-  if (mode === "hsl") {
-    const rgbA = hexToRgb(lchToHex(a.l, a.c, a.h)) ?? { r: 0, g: 0, b: 0 };
-    const rgbB = hexToRgb(lchToHex(b.l, b.c, b.h)) ?? { r: 1, g: 1, b: 1 };
-    const hslA = rgbToHsl(rgbA.r, rgbA.g, rgbA.b);
-    const hslB = rgbToHsl(rgbB.r, rgbB.g, rgbB.b);
-    const h = hueLerpShortest(hslA.h, hslB.h, t);
-    const rgb = hslToRgb(
-      h,
-      hslA.s + (hslB.s - hslA.s) * t,
-      hslA.l + (hslB.l - hslA.l) * t,
-    );
-    const clamped = clampRgb(rgb);
-    const lch = srgbToLch(clamped.r, clamped.g, clamped.b);
-    return { lch, hex: rgbToHex(clamped) };
-  }
-  if (mode === "oklch") {
-    const rgbA = hexToRgb(lchToHex(a.l, a.c, a.h)) ?? { r: 0, g: 0, b: 0 };
-    const rgbB = hexToRgb(lchToHex(b.l, b.c, b.h)) ?? { r: 1, g: 1, b: 1 };
-    const okA = srgbToOklab(rgbA.r, rgbA.g, rgbA.b);
-    const okB = srgbToOklab(rgbB.r, rgbB.g, rgbB.b);
-    const L = okA.L + (okB.L - okA.L) * t;
-    const C = Math.hypot(okA.a, okA.b) + (Math.hypot(okB.a, okB.b) - Math.hypot(okA.a, okA.b)) * t;
-    const hA = ((Math.atan2(okA.b, okA.a) * 180) / Math.PI + 360) % 360;
-    const hB = ((Math.atan2(okB.b, okB.a) * 180) / Math.PI + 360) % 360;
-    const h = hueLerpShortest(hA, hB, t);
-    const rad = (h * Math.PI) / 180;
-    const { a: oa, b: ob } = okGamutMap(L, C * Math.cos(rad), C * Math.sin(rad));
-    const rgb = oklabToSrgb({ L, a: oa, b: ob });
-    const clamped = clampRgb(rgb);
-    const lch = srgbToLch(clamped.r, clamped.g, clamped.b);
-    return { lch, hex: rgbToHex(clamped) };
-  }
-  const lch = labToLch(lerpLab(displayedLab(a), displayedLab(b), t));
-  return { lch, hex: lchToHex(lch.l, lch.c, lch.h) };
-}
 
 function EndHeader(props: { label: string; hex: string; action?: React.ReactNode }) {
   return (
@@ -110,19 +30,21 @@ export default function GradientLab() {
   const h = useColorStore((s) => s.h);
   const spin = useColorStore((s) => s.spin);
   const pitch = useColorStore((s) => s.pitch);
+  const endB = useColorStore((s) => s.gradEndB);
+  const followB = useColorStore((s) => s.gradFollowB);
+  const stepIdx = useColorStore((s) => s.gradStepIdx);
+  const mode = useColorStore((s) => s.interpMode);
   const setColor = useColorStore((s) => s.setColor);
-  const flyTo = useColorStore((s) => s.flyTo);
+  const selectColor = useColorStore((s) => s.selectColor);
+  const setEndB = useColorStore((s) => s.setGradEndB);
+  const setFollowB = useColorStore((s) => s.setGradFollowB);
+  const setStepIdx = useColorStore((s) => s.setGradStepIdx);
   const addManyToPalette = useColorStore((s) => s.addManyToPalette);
   const notify = useToast();
 
-  const [endB, setEndB] = useState<LCh>(() => sphereCenterLch(spin, pitch));
-  const [followB, setFollowB] = useState(true);
-  const [stepIdx, setStepIdx] = useState(5);
-  const [mode, setMode] = useState<InterpMode>("lab");
-
   useEffect(() => {
     if (followB) setEndB(sphereCenterLch(spin, pitch));
-  }, [spin, pitch, followB]);
+  }, [spin, pitch, followB, setEndB]);
 
   const endAHex = lchToHex(l, c, h);
   const endBHex = lchToHex(endB.l, endB.c, endB.h);
@@ -145,26 +67,6 @@ export default function GradientLab() {
     [endB],
   );
 
-  const steps = useMemo(
-    () =>
-      Array.from({ length: stepCount }, (_, i) => {
-        const t = stepCount === 1 ? 0 : i / (stepCount - 1);
-        const { lch, hex } = mix(mode, { l, c, h }, endB, t);
-        return { ...lch, hex };
-      }),
-    [mode, l, c, h, endB, stepCount],
-  );
-
-  const smoothCss = useMemo(() => {
-    const stops: string[] = [];
-    for (let i = 0; i <= SMOOTH_STOPS; i++) {
-      const t = i / SMOOTH_STOPS;
-      const { hex } = mix(mode, { l, c, h }, endB, t);
-      stops.push(`${hex} ${(t * 100).toFixed(1)}%`);
-    }
-    return `linear-gradient(90deg, ${stops.join(", ")})`;
-  }, [mode, l, c, h, endB]);
-
   const randomGradient = () => {
     const nextStepIdx = Math.floor(Math.random() * STEP_OPTIONS.length);
     const randLch = () => {
@@ -176,16 +78,19 @@ export default function GradientLab() {
     };
     const a = randLch();
     const b = randLch();
-    setFollowB(false);
+    if (followB) setFollowB(false);
     setEndB(b);
     setStepIdx(nextStepIdx);
-    setColor(a.l, a.c, a.h);
-    flyTo(a);
+    selectColor(a.l, a.c, a.h);
     notify(`Random gradient · ${STEP_OPTIONS[nextStepIdx]} steps`, lchToHex(a.l, a.c, a.h));
   };
 
   const saveGradient = () => {
-    addManyToPalette(steps.map((s) => ({ l: s.l, c: s.c, h: s.h })));
+    const steps = Array.from({ length: stepCount }, (_, i) => {
+      const t = stepCount === 1 ? 0 : i / (stepCount - 1);
+      return mix(mode, { l, c, h }, endB, t).lch;
+    });
+    addManyToPalette(steps);
     notify(`Saved ${stepCount}-step gradient to palette`, endAHex);
   };
 
@@ -193,44 +98,18 @@ export default function GradientLab() {
     <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1">
       <p className="text-[11px] leading-relaxed text-mist">
         Gradient between <span className="font-semibold text-white">End A</span> (the picked color)
-        and <span className="font-semibold text-white">End B</span> (the sphere's crosshair color at
-        front center). Toggle the interpolation space below — Traditional (HSL) uses linear 360° hue
-        interpolation, CIELAB and OKLCH stay perceptually even.
+        and <span className="font-semibold text-white">End B</span>. The gradient bars are displayed
+        full-width in the sphere window — click any step to select that color. The interpolation
+        model switch lives in the top bar and applies everywhere.
       </p>
 
-      <section className="space-y-1.5 rounded-xl border border-edge bg-black/30 p-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-mist">
-            Interpolation
-          </span>
-          <Tooltip label="Random gradient: random steps, two random colors, sphere flies to End A">
-            <button
-              onClick={randomGradient}
-              className="flex items-center gap-1.5 rounded-lg border border-edge bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-glow/50 hover:bg-glow/15"
-            >
-              <Dices size={13} />
-              Random
-            </button>
-          </Tooltip>
-        </div>
-        <div className="grid grid-cols-3 gap-1 rounded-lg border border-edge bg-black/40 p-1">
-          {MODES.map((m) => (
-            <Tooltip key={m.id} label={m.hint}>
-              <button
-                onClick={() => setMode(m.id)}
-                className={cn(
-                  "w-full rounded-md px-1.5 py-1.5 text-[10px] font-semibold leading-tight transition-colors",
-                  mode === m.id
-                    ? "bg-glow/25 text-white"
-                    : "text-mist hover:text-white",
-                )}
-              >
-                {m.label}
-              </button>
-            </Tooltip>
-          ))}
-        </div>
-      </section>
+      <button
+        onClick={randomGradient}
+        className="flex items-center justify-center gap-2 rounded-xl border border-glow/40 bg-glow/15 px-3 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-glow/25 active:scale-[0.98]"
+      >
+        <Dices size={16} />
+        Random gradient
+      </button>
 
       <section className="space-y-2.5 rounded-xl border border-edge bg-black/30 p-3">
         <EndHeader label="End A · Picked color" hex={endAHex} />
@@ -335,7 +214,7 @@ export default function GradientLab() {
         >
           <SliderPrimitive.Track
             className="relative h-2.5 w-full grow rounded-full border border-white/10"
-            style={{ background: smoothCss }}
+            style={{ background: rails.h }}
           />
           <SliderPrimitive.Thumb
             className="block h-5 w-5 cursor-grab rounded-full border-2 border-white shadow-lg shadow-black/60 outline-none transition-transform hover:scale-110 active:cursor-grabbing active:scale-95 focus-visible:ring-2 focus-visible:ring-glow"
@@ -343,37 +222,9 @@ export default function GradientLab() {
           />
         </SliderPrimitive.Root>
         <div className="readout flex justify-between text-[10px] text-mist">
-          <span>blocky</span>
-          <span>smooth</span>
+          <span>3 · blocky</span>
+          <span>1024 · smooth</span>
         </div>
-      </section>
-
-      <section className="space-y-1.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-mist">
-          Discrete gradient
-        </div>
-        <div className="flex h-12 overflow-hidden rounded-lg border border-white/10">
-          {steps.map((s, i) => (
-            <button
-              key={i}
-              title={`Step ${i + 1}/${stepCount} · ${s.hex}`}
-              onClick={() => setColor(s.l, s.c, s.h)}
-              className="h-full min-w-0 flex-1 transition-[filter] hover:brightness-125"
-              style={{ background: s.hex }}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-1.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-mist">
-          Smooth sweep
-        </div>
-        <div
-          className="h-12 rounded-lg border border-white/10"
-          style={{ background: smoothCss }}
-          title={`${endAHex} → ${endBHex} · ${mode.toUpperCase()}`}
-        />
       </section>
 
       <button

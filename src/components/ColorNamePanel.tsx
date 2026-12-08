@@ -8,8 +8,7 @@ export default function ColorNamePanel() {
   const l = useColorStore((s) => s.l);
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
-  const setColor = useColorStore((s) => s.setColor);
-  const flyTo = useColorStore((s) => s.flyTo);
+  const selectColor = useColorStore((s) => s.selectColor);
 
   const hero = useMemo(() => nearestNamed({ l, c, h }, 1)[0], [l, c, h]);
   const nearest16 = useMemo(() => nearestNamed({ l, c, h }, 16).slice(1), [l, c, h]);
@@ -19,8 +18,7 @@ export default function ColorNamePanel() {
   const pick = (name: string) => {
     const nc = NAMED_COLORS.find((n) => n.name === name);
     if (!nc) return;
-    setColor(nc.lch.l, nc.lch.c, nc.lch.h);
-    flyTo(nc.lch);
+    selectColor(nc.lch.l, nc.lch.c, nc.lch.h);
   };
 
   return (
