@@ -28,6 +28,14 @@ to sRGB entirely in JS — no color libraries.
   HEX field, copy-to-clipboard, and WCAG contrast readouts vs white/black.
 - **Harmonies tab:** complementary / analogous / triadic / split / tetradic
   schemes derived in LCh — click any swatch to load it, or add the whole set.
+- **Gradients Lab tab:** perceptual gradients between the picked color (End A)
+  and the sphere's front-center crosshair color (End B). A resolution slider
+  steps the discrete strip through 3 → 4 → 8 → … → 1024 in-between colors
+  (low blocky resolution to high), alongside a resolution-free smooth sweep
+  bar. Interpolation runs in CIELAB with per-step gamut mapping; both ends
+  have their own L*/C*/h° sliders, End B re-targets live as you rotate the
+  sphere, and gradients can be saved into the palette.
+  A crosshair marks the front-center sample point on the sphere.
 - **Palette bar:** collect swatches, click to reselect, copy the whole palette
   as CSS custom properties.
 

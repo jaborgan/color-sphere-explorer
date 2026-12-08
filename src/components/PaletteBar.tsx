@@ -7,6 +7,7 @@ import { Tooltip } from "./Tooltip";
 
 export default function PaletteBar() {
   const palette = useColorStore((s) => s.palette);
+  const heavy = palette.length > 150;
   const removeFromPalette = useColorStore((s) => s.removeFromPalette);
   const clearPalette = useColorStore((s) => s.clearPalette);
   const setColor = useColorStore((s) => s.setColor);
@@ -29,7 +30,21 @@ export default function PaletteBar() {
         Palette
         <span className="readout ml-1.5 text-white">{palette.length}</span>
       </span>
-      <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2 overflow-y-auto max-h-24">
+        {heavy &&
+          palette.map((p) => {
+            const hex = lchToHex(p.l, p.c, p.h);
+            return (
+              <button
+                key={p.id}
+                title={`${hex} — click to select`}
+                onClick={() => setColor(p.l, p.c, p.h)}
+                className="h-7 w-7 shrink-0 rounded border border-white/20 transition-transform hover:scale-110"
+                style={{ background: hex }}
+              />
+            );
+          })}
+        {!heavy && (
         <AnimatePresence mode="popLayout">
           {palette.map((p) => {
             const hex = lchToHex(p.l, p.c, p.h);
@@ -61,6 +76,7 @@ export default function PaletteBar() {
             );
           })}
         </AnimatePresence>
+        )}
         {palette.length === 0 && (
           <span className="text-xs text-mist">
             Pick colors on the sphere and press Add to build a palette

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useColorStore } from "@/store/colorStore";
-import { linearToSrgb, lchToHex, type LCh } from "@/lib/color";
+import { hexToRgb, linearToSrgb, lchToHex, srgbToLch, type LCh } from "@/lib/color";
 
 const SIZE = 480;
 const MAXC = 115;
@@ -107,6 +107,30 @@ function pixelToLch(u: number, v: number, spin: number, pitch: number): LCh | nu
   const c = MAXC * Math.sqrt(u * u + z * z);
   const h = normalizeHue(Math.atan2(z, u) / DEG + spin);
   return { l, c, h };
+}
+
+export function sphereCenterLch(spin: number, pitch: number): LCh {
+  const picked = pixelToLch(0, 0, spin, pitch);
+  if (!picked) return { l: 50, c: 0, h: 0 };
+  const hex = lchToHex(picked.l, picked.c, picked.h);
+  const rgb = hexToRgb(hex);
+  return rgb ? srgbToLch(rgb.r, rgb.g, rgb.b) : picked;
+}
+
+function drawCrosshair(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.beginPath();
+  ctx.moveTo(x - 16, y);
+  ctx.lineTo(x - 6, y);
+  ctx.moveTo(x + 6, y);
+  ctx.lineTo(x + 16, y);
+  ctx.moveTo(x, y - 16);
+  ctx.lineTo(x, y - 6);
+  ctx.moveTo(x, y + 6);
+  ctx.lineTo(x, y + 16);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 interface HoverInfo {
@@ -280,6 +304,13 @@ export default function ColorSphere() {
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
+
+    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    ctx.lineWidth = 3.5;
+    drawCrosshair(ctx, center, center);
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.lineWidth = 1.5;
+    drawCrosshair(ctx, center, center);
   }, [geo, spin, pitch, l, c, h]);
 
   useEffect(() => {

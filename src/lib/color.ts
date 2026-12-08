@@ -103,11 +103,11 @@ export function gamutMapChroma(l: number, c: number, h: number): { c: number; cl
   return { c: lo, clipped: true };
 }
 
-const MAX_CHROMA = 115;
+export const MAXC = 115;
 
 export function clampLch(l: number, c: number, h: number): LCh {
   const lc = Math.min(100, Math.max(0, l));
-  const { c: cm } = gamutMapChroma(lc, Math.min(MAX_CHROMA, Math.max(0, c)), ((h % 360) + 360) % 360);
+  const { c: cm } = gamutMapChroma(lc, Math.min(MAXC, Math.max(0, c)), ((h % 360) + 360) % 360);
   return { l: lc, c: cm, h: ((h % 360) + 360) % 360 };
 }
 
