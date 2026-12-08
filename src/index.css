@@ -49,6 +49,57 @@ input[type="number"] {
   outline: none;
 }
 
+@keyframes drift1 {
+  from {
+    translate: -3% 2%;
+  }
+  to {
+    translate: 4% -3%;
+  }
+}
+
+@keyframes drift2 {
+  from {
+    translate: 3% -2%;
+  }
+  to {
+    translate: -4% 3%;
+  }
+}
+
+@keyframes glitch-in {
+  0% {
+    opacity: 0;
+    filter: blur(6px);
+    transform: skewX(-12deg) translateX(-14px);
+  }
+  18% {
+    opacity: 0.9;
+    transform: skewX(9deg) translateX(9px);
+  }
+  32% {
+    opacity: 0.2;
+    transform: skewX(-6deg) translateX(-5px);
+  }
+  48% {
+    opacity: 1;
+    transform: skewX(4deg) translateX(3px);
+  }
+  64% {
+    opacity: 0.45;
+    transform: skewX(-2deg) translateX(-1px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: skewX(0) translateX(0);
+  }
+}
+
+.text-glitch {
+  animation: glitch-in 0.85s steps(14, end) both;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

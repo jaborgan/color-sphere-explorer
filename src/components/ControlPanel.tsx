@@ -1,65 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import * as SliderPrimitive from "@radix-ui/react-slider";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { Check, Copy, Plus } from "lucide-react";
 import { useColorStore } from "@/store/colorStore";
-import { contrastRatio, HARMONIES, hexToRgb, lchToHex, rgbToHex, srgbToLch, type HarmonyName } from "@/lib/color";
+import { contrastRatio, HARMONIES, hexToRgb, lchToHex, MAXC, rgbToHex, srgbToLch, type HarmonyName } from "@/lib/color";
+import { LchSlider, gradientFor } from "./LchSlider";
+import GradientLab from "./GradientLab";
+import ColorNamePanel from "./ColorNamePanel";
+import { useColorStore as useTabStore, type TabName } from "@/store/colorStore";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
 import { cn } from "@/lib/utils";
-
-const MAXC = 115;
-
-function gradientFor(axis: "l" | "c" | "h", l: number, c: number, h: number): string {
-  const steps = 14;
-  const stops: string[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const l2 = axis === "l" ? t * 100 : l;
-    const c2 = axis === "c" ? t * MAXC : c;
-    const h2 = axis === "h" ? t * 360 : h;
-    stops.push(`${lchToHex(l2, c2, h2)} ${(t * 100).toFixed(1)}%`);
-  }
-  return `linear-gradient(90deg, ${stops.join(", ")})`;
-}
-
-function LchSlider(props: {
-  label: string;
-  value: number;
-  max: number;
-  gradient: string;
-  thumbColor: string;
-  format: (v: number) => string;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wider text-mist">{props.label}</span>
-        <span className="readout text-xs font-semibold text-white">{props.format(props.value)}</span>
-      </div>
-      <SliderPrimitive.Root
-        className="relative flex h-5 w-full touch-none select-none items-center"
-        value={[props.value]}
-        max={props.max}
-        min={0}
-        step={1}
-        aria-label={props.label}
-        onValueChange={(v) => props.onChange(v[0])}
-      >
-        <SliderPrimitive.Track
-          className="relative h-2.5 w-full grow overflow-hidden rounded-full border border-white/10"
-          style={{ background: props.gradient }}
-        />
-        <SliderPrimitive.Thumb
-          className="block h-5 w-5 cursor-grab rounded-full border-2 border-white shadow-lg shadow-black/60 outline-none transition-transform hover:scale-110 active:cursor-grabbing active:scale-95 focus-visible:ring-2 focus-visible:ring-glow"
-          style={{ background: props.thumbColor }}
-        />
-      </SliderPrimitive.Root>
-    </div>
-  );
-}
 
 function ActionButton(props: {
   onClick: () => void;
@@ -257,28 +208,43 @@ function PickerPanel() {
 }
 
 export { PickerPanel };
+const TAB_LABELS: Array<[TabName, string, string]> = [
+  ["picker", "Picker", "px-3"],
+  ["harmonies", "Harmonies", "px-2"],
+  ["gradients", "Gradients", "px-2"],
+  ["names", "HTML COLOR NAME", "px-1"],
+];
+
 export default function ControlPanel() {
+  const tab = useTabStore((s) => s.tab);
+  const setTab = useTabStore((s) => s.setTab);
   return (
-    <TabsPrimitive.Root defaultValue="picker" className="flex h-full flex-col">
-      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-2 gap-1 rounded-xl border border-edge bg-black/40 p-1">
-        <TabsPrimitive.Trigger
-          value="picker"
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
-        >
-          Picker
-        </TabsPrimitive.Trigger>
-        <TabsPrimitive.Trigger
-          value="harmonies"
-          className="rounded-lg px-3 py-2 text-sm font-semibold text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
-        >
-          Harmonies
-        </TabsPrimitive.Trigger>
+    <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabName)} className="flex h-full flex-col">
+      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-edge bg-black/40 p-1">
+        {TAB_LABELS.map(([value, label, pad]) => (
+          <TabsPrimitive.Trigger
+            key={value}
+            value={value}
+            className={cn(
+              pad,
+              "rounded-lg py-2 text-[11px] font-semibold leading-tight text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white",
+            )}
+          >
+            {label}
+          </TabsPrimitive.Trigger>
+        ))}
       </TabsPrimitive.List>
       <TabsPrimitive.Content value="picker" className="min-h-0 flex-1 outline-none">
         <PickerPanel />
       </TabsPrimitive.Content>
       <TabsPrimitive.Content value="harmonies" className="min-h-0 flex-1 outline-none">
         <HarmonyPanel />
+      </TabsPrimitive.Content>
+      <TabsPrimitive.Content value="gradients" className="min-h-0 flex-1 outline-none">
+        <GradientLab />
+      </TabsPrimitive.Content>
+      <TabsPrimitive.Content value="names" className="min-h-0 flex-1 outline-none">
+        <ColorNamePanel />
       </TabsPrimitive.Content>
     </TabsPrimitive.Root>
   );
