@@ -2,7 +2,9 @@
 
 A perceptually accurate color selection interface for live demos. Colors are
 specified and manipulated in the CIELCH (CIELAB L*, C*, h°) space and converted
-to sRGB entirely in JS — no color libraries.
+to sRGB entirely in JS — no color libraries. Typography is served from Google
+Fonts: **Syne Mono** for headers and tab names, **Turret Road** for all other
+body, paragraph, and explanation text.
 
 ## What you're seeing
 
@@ -59,8 +61,17 @@ to sRGB entirely in JS — no color libraries.
   crosshair. While this tab is active, a field of floating word associations
   (flowers, animals, emotions tied to the color family) fades into view
   **behind the sphere only**, drifts slowly in different directions with a
-  luminous glow, and re-tunes with a glitch transition when the color
-  changes.
+  luminous glow, and re-tunes with a glitch transition every time a new color
+  is selected — each selection scatters a fresh random word set drawn from the
+  closest names, family associations, and seven extra categories: nature,
+  environments, feelings, objects, abstract concepts, foods, and flavors. The
+  generated word set can be exported as **.txt** or **.json**.
+- **Theme editor tab:** pick a color by clicking the sphere and assign it to
+  the usual HTML roles — h1, h2, h3, paragraph, background, window border — to
+  live-edit the theme of the entire application. The theme persists across all
+  tabs. You can also apply the saved palette group or any saved gradient group
+  as a full theme (colors are auto-assigned by lightness/chroma), and reset to
+  the standard display at any time.
 - **Auto-rotate on selection:** selecting a color anywhere (palette swatches,
   harmony swatches, gradient steps, named colors, or committing a hex value)
   smoothly flies the sphere so that color centers at the crosshair.

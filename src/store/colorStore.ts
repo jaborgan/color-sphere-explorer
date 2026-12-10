@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { clampLch, gamutMapChroma, MAXC, type HarmonyName, type LCh } from "@/lib/color";
 import type { InterpMode } from "@/lib/gradient";
 
-export type TabName = "picker" | "harmonies" | "gradients" | "names";
+export type TabName = "picker" | "harmonies" | "gradients" | "names" | "theme";
 
 export interface PaletteEntry {
   id: string;

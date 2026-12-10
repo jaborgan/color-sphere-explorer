@@ -26,7 +26,7 @@ export default function PaletteBar() {
 
   return (
     <div className="glass flex items-center gap-3 rounded-2xl px-4 py-3">
-      <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-mist">
+      <span className="th-h3 shrink-0 text-xs font-semibold uppercase tracking-wider">
         Palette
         <span className="readout ml-1.5 text-white">{palette.length}</span>
       </span>
