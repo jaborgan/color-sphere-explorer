@@ -3,7 +3,8 @@
 A perceptually accurate color selection interface for live demos. Colors are
 specified and manipulated in the CIELCH (CIELAB L*, C*, h°) space and converted
 to sRGB entirely in JS — no color libraries. Typography is served from Google
-Fonts: **Space Grotesk** for headers and display text, **Inter** for body text.
+Fonts: **Syne Mono** for headers and tab names, **Turret Road** for all other
+body, paragraph, and explanation text.
 
 ## What you're seeing
 
