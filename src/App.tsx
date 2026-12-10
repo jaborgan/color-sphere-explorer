@@ -9,6 +9,7 @@ import PaletteBar from "@/components/PaletteBar";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { Tooltip } from "@/components/Tooltip";
 import { useColorStore } from "@/store/colorStore";
+import { useThemeStore } from "@/store/themeStore";
 import { lchToHex } from "@/lib/color";
 import { MODES } from "@/lib/gradient";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,22 @@ function Shell() {
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
   const tab = useColorStore((s) => s.tab);
+  const theme = useThemeStore((s) => s.theme);
   const notify = useToast();
+
+  const themeVars: Record<string, string> = {};
+  if (theme.background) {
+    themeVars["--th-bg"] = lchToHex(theme.background.l, theme.background.c, theme.background.h);
+    themeVars["--th-panel"] =
+      lchToHex(theme.background.l, theme.background.c, theme.background.h) + "D9";
+  }
+  if (theme.border) {
+    themeVars["--th-border"] = lchToHex(theme.border.l, theme.border.c, theme.border.h) + "A6";
+  }
+  for (const slot of ["h1", "h2", "h3", "paragraph"] as const) {
+    const col = theme[slot];
+    if (col) themeVars[`--th-${slot === "paragraph" ? "p" : slot}`] = lchToHex(col.l, col.c, col.h);
+  }
 
   const resetView = () => {
     setSpin(0);
@@ -55,13 +71,13 @@ function Shell() {
   };
 
   return (
-    <div className="app-bg flex h-full w-full flex-col gap-4 p-5">
+    <div className="app-bg flex h-full w-full flex-col gap-4 p-5" style={themeVars as React.CSSProperties}>
       <header className="flex shrink-0 items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-white">
+          <h1 className="th-h1 text-xl font-bold tracking-tight">
             Color Sphere Explorer
           </h1>
-          <p className="text-xs text-mist">
+          <p className="th-p text-xs">
             Perceptually uniform CIELCH color space — lightness is the vertical axis, chroma the
             radius, hue the longitude
           </p>

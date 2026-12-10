@@ -1,14 +1,41 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
+import { FileJson, FileText } from "lucide-react";
 import { useColorStore } from "@/store/colorStore";
+import { lchToHex } from "@/lib/color";
 import { FAMILY_LABELS, familyColors, familyOf, nearestNamed, NAMED_COLORS } from "@/lib/namedColors";
+import { buildWordSet, wordSetText, WORD_CATEGORIES, CATEGORY_POOLS } from "@/lib/words";
 import { Tooltip } from "./Tooltip";
+import { useToast } from "./Toast";
 
 export default function ColorNamePanel() {
   const l = useColorStore((s) => s.l);
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
   const selectColor = useColorStore((s) => s.selectColor);
+  const notify = useToast();
+
+  const download = (content: string, filename: string, type: string) => {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportJson = () => {
+    const set = buildWordSet({ l, c, h });
+    set.hex = lchToHex(l, c, h);
+    download(JSON.stringify(set, null, 2), `word-set-${set.colorName}.json`, "application/json");
+    notify(`Exported word set (.json) — ${set.colorName}`, set.hex);
+  };
+
+  const exportTxt = () => {
+    download(wordSetText({ l, c, h }), `word-set-${nearestNamed({ l, c, h }, 1)[0].name}.txt`, "text/plain");
+    notify("Exported word set (.txt)", lchToHex(l, c, h));
+  };
 
   const hero = useMemo(() => nearestNamed({ l, c, h }, 1)[0], [l, c, h]);
   const nearest16 = useMemo(() => nearestNamed({ l, c, h }, 16).slice(1), [l, c, h]);
@@ -37,7 +64,7 @@ export default function ColorNamePanel() {
       </div>
 
       <section className="space-y-1.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-mist">
+        <div className="th-h3 text-xs font-semibold uppercase tracking-wider">
           {FAMILY_LABELS[family]} ({familySwatches.length})
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -57,7 +84,7 @@ export default function ColorNamePanel() {
       </section>
 
       <section className="space-y-1.5">
-        <div className="text-xs font-semibold uppercase tracking-wider text-mist">
+        <div className="th-h3 text-xs font-semibold uppercase tracking-wider">
           16 closest named colors
         </div>
         <div className="grid grid-cols-4 gap-1.5">
@@ -83,9 +110,37 @@ export default function ColorNamePanel() {
         </div>
       </section>
 
-      <p className="mt-auto text-[11px] leading-relaxed text-mist">
+      <section className="space-y-1.5">
+        <div className="th-h3 text-xs font-semibold uppercase tracking-wider">
+          Export word set
+        </div>
+        <div className="flex gap-2">
+          <button
+            onClick={exportTxt}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-edge bg-white/[0.04] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:border-glow/50 hover:bg-glow/15"
+          >
+            <FileText size={13} />
+            .txt
+          </button>
+          <button
+            onClick={exportJson}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-edge bg-white/[0.04] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:border-glow/50 hover:bg-glow/15"
+          >
+            <FileJson size={13} />
+            .json
+          </button>
+        </div>
+        <p className="th-p text-[10px] leading-relaxed">
+          Exports the generated word set for the current color: closest names, family
+          associations, and all {WORD_CATEGORIES.length} word categories ({WORD_CATEGORIES.join(", ")}
+          — {CATEGORY_POOLS.nature.length}+ words each).
+        </p>
+      </section>
+
+      <p className="th-p mt-auto text-[11px] leading-relaxed">
         Selecting a name smoothly rotates the sphere so that color sits at the crosshair, and the
-        floating word field behind the sphere re-tunes to match.
+        floating word field behind the sphere re-tunes to match — every new color scatters a fresh
+        random word set.
       </p>
     </div>
   );

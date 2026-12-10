@@ -2,6 +2,7 @@
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-void: #06060c;
   --color-panel: #0c0d18;
   --color-edge: #23243a;
@@ -25,7 +26,7 @@ body {
 }
 
 .app-bg {
-  background-color: #06060c;
+  background-color: var(--th-bg, #06060c);
   background-image:
     radial-gradient(ellipse 90% 60% at 50% 12%, rgba(96, 76, 210, 0.2), transparent 65%),
     radial-gradient(ellipse 70% 55% at 12% 92%, rgba(38, 68, 165, 0.17), transparent 60%),
@@ -35,9 +36,34 @@ body {
 }
 
 .glass {
-  background: rgba(12, 13, 24, 0.72);
-  border: 1px solid rgba(124, 108, 255, 0.18);
+  background: var(--th-panel, rgba(12, 13, 24, 0.72));
+  border: 1px solid var(--th-border, rgba(124, 108, 255, 0.18));
   backdrop-filter: blur(14px);
+}
+
+.th-h1 {
+  color: var(--th-h1, #ffffff);
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.th-h2 {
+  color: var(--th-h2, #e6e7f2);
+  font-family: var(--font-display);
+}
+.th-h3 {
+  color: var(--th-h3, #c9cbdf);
+  font-family: var(--font-display);
+}
+.th-p {
+  color: var(--th-p, #9a9cb8);
+}
+
+.tab-trigger {
+  color: var(--th-h3, #9a9cb8);
+  font-family: var(--font-display);
+}
+.tab-trigger[data-state="active"] {
+  color: #ffffff;
 }
 
 .readout {

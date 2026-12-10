@@ -6,6 +6,7 @@ import { gamutMapChroma, lchToHex, MAXC } from "@/lib/color";
 import { mix, STEP_OPTIONS } from "@/lib/gradient";
 import { LchSlider, gradientFor } from "./LchSlider";
 import { sphereCenterLch } from "./ColorSphere";
+import { useThemeStore } from "@/store/themeStore";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
 import { cn } from "@/lib/utils";
@@ -17,7 +18,7 @@ function EndHeader(props: { label: string; hex: string; action?: React.ReactNode
         className="h-6 w-6 shrink-0 rounded-md border border-white/25"
         style={{ background: props.hex }}
       />
-      <span className="text-xs font-semibold uppercase tracking-wider text-mist">{props.label}</span>
+      <span className="th-h3 text-xs font-semibold uppercase tracking-wider">{props.label}</span>
       {props.action}
       <span className="readout ml-auto text-xs font-bold text-white">{props.hex}</span>
     </header>
@@ -40,6 +41,7 @@ export default function GradientLab() {
   const setFollowB = useColorStore((s) => s.setGradFollowB);
   const setStepIdx = useColorStore((s) => s.setGradStepIdx);
   const addManyToPalette = useColorStore((s) => s.addManyToPalette);
+  const saveGradientGroup = useThemeStore((s) => s.saveGradientGroup);
   const notify = useToast();
 
   useEffect(() => {
@@ -91,12 +93,16 @@ export default function GradientLab() {
       return mix(mode, { l, c, h }, endB, t).lch;
     });
     addManyToPalette(steps);
-    notify(`Saved ${stepCount}-step gradient to palette`, endAHex);
+    saveGradientGroup(
+      steps.map((s) => ({ l: s.l, c: s.c, h: s.h })),
+      `${stepCount}-step · ${endAHex}→${endBHex}`,
+    );
+    notify(`Saved ${stepCount}-step gradient to palette & theme groups`, endAHex);
   };
 
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto pr-1">
-      <p className="text-[11px] leading-relaxed text-mist">
+      <p className="th-p text-[11px] leading-relaxed">
         Gradient between <span className="font-semibold text-white">End A</span> (the picked color)
         and <span className="font-semibold text-white">End B</span>. The gradient bars are displayed
         full-width in the sphere window — click any step to select that color. The interpolation
@@ -198,7 +204,7 @@ export default function GradientLab() {
 
       <section className="space-y-1.5">
         <div className="flex items-baseline justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-mist">
+          <span className="th-h3 text-xs font-semibold uppercase tracking-wider">
             Resolution
           </span>
           <span className="readout text-xs font-semibold text-white">{stepCount} steps</span>
@@ -221,7 +227,7 @@ export default function GradientLab() {
             style={{ background: endAHex }}
           />
         </SliderPrimitive.Root>
-        <div className="readout flex justify-between text-[10px] text-mist">
+        <div className="th-p readout flex justify-between text-[10px]">
           <span>3 · blocky</span>
           <span>1024 · smooth</span>
         </div>

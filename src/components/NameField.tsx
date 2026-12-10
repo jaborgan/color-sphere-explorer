@@ -1,37 +1,37 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useColorStore } from "@/store/colorStore";
 import { lchToHex } from "@/lib/color";
-import { FAMILY_ASSOCIATIONS, familyOf, nearestNamed } from "@/lib/namedColors";
+import { scatterWords } from "@/lib/words";
 
 const COUNT = 44;
+
+function makeGeometry() {
+  return Array.from({ length: COUNT }, () => ({
+    x: Math.random() * 92,
+    y: Math.random() * 92,
+    size: 1.1 + Math.random() * 2.4,
+    dur: 14 + Math.random() * 22,
+    delay: -Math.random() * 30,
+    anim: Math.random() > 0.5 ? "drift1" : "drift2",
+    rot: Math.random() * 24 - 12,
+  }));
+}
 
 export default function NameField(props: { active: boolean }) {
   const active = props.active;
   const l = useColorStore((s) => s.l);
   const c = useColorStore((s) => s.c);
   const h = useColorStore((s) => s.h);
-  const hero = useMemo(() => nearestNamed({ l, c, h }, 8), [l, c, h]);
-  const family = useMemo(() => familyOf({ l, c, h }), [l, c, h]);
-  const words = useMemo(() => {
-    const base = hero.map((n) => n.name);
-    const assoc = FAMILY_ASSOCIATIONS[family];
-    const pool = [...base, ...assoc];
-    const out: string[] = [];
-    for (let i = 0; i < COUNT; i++) out.push(pool[i % pool.length]);
-    return out;
-  }, [hero, family]);
 
-  const [geometry] = useState(() =>
-    Array.from({ length: COUNT }, () => ({
-      x: Math.random() * 96,
-      y: Math.random() * 96,
-      size: 1.1 + Math.random() * 2.4,
-      dur: 14 + Math.random() * 22,
-      delay: -Math.random() * 30,
-      anim: Math.random() > 0.5 ? "drift1" : "drift2",
-      rot: Math.random() * 24 - 12,
-    })),
-  );
+  // Re-scatter words (new random picks + positions) whenever the color settles.
+  const [seed, setSeed] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSeed((s) => s + 1), 420);
+    return () => window.clearTimeout(t);
+  }, [l, c, h]);
+
+  const geometry = useMemo(() => makeGeometry(), [seed]);
+  const words = useMemo(() => scatterWords({ l, c, h }, COUNT), [seed, l, c, h]);
 
   const baseHex = lchToHex(l, c, h);
 
@@ -43,7 +43,7 @@ export default function NameField(props: { active: boolean }) {
     >
       {words.map((word, i) => {
         const g = geometry[i];
-        const offset = ((i * 37) % 60) - 30;
+        const offset = ((i * 37 + seed * 53) % 60) - 30;
         const tint = lchToHex(
           Math.min(92, Math.max(25, l + ((i * 17) % 30) - 15)),
           Math.min(100, Math.max(10, c * 0.85)),
@@ -61,7 +61,7 @@ export default function NameField(props: { active: boolean }) {
             }}
           >
             <span
-              key={word}
+              key={`${seed}-${word}-${i}`}
               className="text-glitch block font-semibold"
               style={{
                 fontSize: `${g.size}rem`,

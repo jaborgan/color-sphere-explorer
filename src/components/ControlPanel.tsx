@@ -7,6 +7,7 @@ import { contrastRatio, HARMONIES, hexToRgb, lchToHex, MAXC, rgbToHex, srgbToLch
 import { LchSlider, gradientFor } from "./LchSlider";
 import GradientLab from "./GradientLab";
 import ColorNamePanel from "./ColorNamePanel";
+import ThemeEditor from "./ThemeEditor";
 import { useColorStore as useTabStore, type TabName } from "@/store/colorStore";
 import { useToast } from "./Toast";
 import { Tooltip } from "./Tooltip";
@@ -163,7 +164,7 @@ function PickerPanel() {
       </div>
 
       <div className="mt-auto space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-mist">
+        <div className="th-h3 text-[11px] font-semibold uppercase tracking-wider">
           Contrast (WCAG)
         </div>
         <div className="flex gap-2">
@@ -209,11 +210,12 @@ function PickerPanel() {
 }
 
 export { PickerPanel };
-const TAB_LABELS: Array<[TabName, string, string]> = [
-  ["picker", "Picker", "px-3"],
-  ["harmonies", "Harmonies", "px-2"],
-  ["gradients", "Gradients", "px-2"],
-  ["names", "HTML COLOR NAME", "px-1"],
+const TAB_LABELS: Array<[TabName, string]> = [
+  ["picker", "picker"],
+  ["harmonies", "harmonies"],
+  ["gradients", "gradients"],
+  ["names", "html color name"],
+  ["theme", "theme editor"],
 ];
 
 export default function ControlPanel() {
@@ -221,15 +223,12 @@ export default function ControlPanel() {
   const setTab = useTabStore((s) => s.setTab);
   return (
     <TabsPrimitive.Root value={tab} onValueChange={(v) => setTab(v as TabName)} className="flex h-full flex-col">
-      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-4 gap-1 rounded-xl border border-edge bg-black/40 p-1">
-        {TAB_LABELS.map(([value, label, pad]) => (
+      <TabsPrimitive.List className="mb-4 grid shrink-0 grid-cols-5 gap-1 rounded-xl border border-edge bg-black/40 p-1">
+        {TAB_LABELS.map(([value, label]) => (
           <TabsPrimitive.Trigger
             key={value}
             value={value}
-            className={cn(
-              pad,
-              "rounded-lg py-2 text-[11px] font-semibold leading-tight text-mist transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white",
-            )}
+            className="tab-trigger rounded-lg px-1 py-2 text-[10px] font-semibold leading-tight transition-colors data-[state=active]:bg-glow/25 data-[state=active]:text-white"
           >
             {label}
           </TabsPrimitive.Trigger>
@@ -246,6 +245,9 @@ export default function ControlPanel() {
       </TabsPrimitive.Content>
       <TabsPrimitive.Content value="names" className="min-h-0 flex-1 outline-none">
         <ColorNamePanel />
+      </TabsPrimitive.Content>
+      <TabsPrimitive.Content value="theme" className="min-h-0 flex-1 outline-none">
+        <ThemeEditor />
       </TabsPrimitive.Content>
     </TabsPrimitive.Root>
   );
